@@ -577,3 +577,79 @@ vid user(int sz) noexcept { // function that should never throw an exception
 
 # Classes
 
+The central language feature of C++ is the class. Is a user-defined type provided to represent a concept in the code of a program. A program built out of a well chosen set of classes is far easier to understand and get right than one that builds everything directly in terms of the built-in types.
+
+## Concrete Types
+
+Basic idea of **concrete classes** is that they behave just like built-int tpyes. Example would be a complex number, which should behave somewhat similar to a `double`, but with two components instead of one.
+
+Defining characteristics of concrete type is that its representation is part of its definition. For example a `vector` is one or more pointers to a dynamically allocated array. This allows us to:
+
++ Place objects of concrete types on the stack
++ Refer to objects directly, without using pointers
++ Initialize object immediatly and completely using a constructor
+
+
+### An Arithmetic Type
+
+Example is complex:
+
+```cpp
+class complex {
+    double re, im; // representation: two doubles
+public:
+    complex(double r, double i) :re{r}, im{i} {} // construct from two doubles
+    complex(double r) :re{r}, im{0} {} // construct from one double
+    complex() :re{0}, im{0} {} // default constructor
+
+    double real() const { return re; } // return the real part
+    double imag() const { return im; } // return the imaginary part
+    void real(double d) { re = d; } // set the real part
+    void imag(double d) { im = d; } // set the imaginary part
+
+    complex& operator+=(complex z) { re += z.re; im += z.im; return *this; } // add and assign
+    complex& operator-=(complex z) { re -= z.re; im -= z.im; return *this; } // subtract and assign
+    complex& operator*=(complex z) { re = re * z.re - im * z.im; im = re * z.im + im * z.re; return *this; } // multiply and assign
+    complex& operator/=(complex z) { double denom = z.re * z.re + z.im * z.im;
+        re = (re * z.re + im * z.im) / denom;
+        im = (im * z.re - re * z.im) / denom;
+        return *this;
+    }
+}
+```
+
+Simple operations like `+`, `+=`, must be implemented without function calls in the generated machine code. Functions defined in a class are inlined by default (meaning that the compiler will replace the function call with the function body), but this is not guaranteed. To ensure that a function is inlined, we can use the `inline` specifier:
+
+The `const` specifiers on the functions returning the real and imaginary parts indicate that these functions to not modify the object for which they are called.
+As many operations do not need access to the representation we can define them as non-member functions:
+
+```cpp
+complex operator+(complex a, complex b) { return complex(a.real() + b.real(), a.imag() + b.imag()); } // add two complex numbers
+complex operator-(complex a, complex b) { return complex(a.real() - b.real(), a.imag() - b.imag()); } // subtract two complex numbers
+complex operator*(complex a, complex b) { return complex(a.real() * b.real() - a.imag() * b.imag(), a.real() * b.imag() + a.imag() * b.real()); } // multiply two complex numbers
+complex operator/(complex a, complex b) { double denom = b.real() * b.real() + b.imag() * b.imag(); return complex((a.real() * b.real() + a.imag() * b.imag()) / denom, (a.imag() * b.real() - a.real() * b.imag()) / denom); } // divide two complex numbers
+```
+
+Note that user-defined operators ("overloaded operators") should be used cautiously and conventionally. 
+
+### A Container Type
+
+A container is an object holding a collection of elements, so we call `Vector` a container because the type of objects it holds is `double`. A container is a concrete type, and its representation is part of its definition. To carry out proper garbage collection we need to define a destructor, which is a member function with the same name as the class, preceded by a tilde `~`. The destructor is called when an object goes out of scope or is deleted. For example:
+
+```cpp
+class Vector {
+private:
+    double* elem; // pointer to an array of doubles
+    int sz;
+public:
+    Vector(int s) : elem{new double[s]}, sz{s} 
+    {
+        for (int i = 0; i!=s; ++i) elem[i] = 0; // initialize elements to 0
+    }
+    ~Vector() { delete[] elem; // destructor free's the memory
+
+    double& operator[](int i);
+    int size() const;
+}
+
+
